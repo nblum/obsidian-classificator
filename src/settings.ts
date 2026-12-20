@@ -35,6 +35,7 @@ export interface ClassificatorSettings {
   defaultClassification: string;
   inheritFolderRules: boolean;
   showExplorerClassifications: boolean;
+  showFolderRuleMarkers: boolean;
   // Keep the old explorer settings as defaults for classifications without an explicit style.
   showExplorerBadge: boolean;
   explorerBadgeStyle: Exclude<ExplorerBadgeStyle, "hidden">;
@@ -53,6 +54,7 @@ export const DEFAULT_SETTINGS: ClassificatorSettings = {
   defaultClassification: UNCLASSIFIED,
   inheritFolderRules: false,
   showExplorerClassifications: true,
+  showFolderRuleMarkers: true,
   showExplorerBadge: true,
   explorerBadgeStyle: "dot",
 };
@@ -191,6 +193,16 @@ export class ClassificatorSettingTab extends PluginSettingTab {
           input.toggleEl.setAttribute("aria-label", t("settings.inheritFolderRules"));
           input.setValue(settings.inheritFolderRules)
             .onChange((inheritFolderRules) => this.save({ inheritFolderRules }));
+        });
+      },
+    }, {
+      name: t("settings.showFolderRuleMarkers"),
+      desc: t("settings.showFolderRuleMarkersDescription"),
+      render: (setting) => {
+        setting.addToggle((input) => {
+          input.toggleEl.setAttribute("aria-label", t("settings.showFolderRuleMarkers"));
+          input.setValue(settings.showFolderRuleMarkers)
+            .onChange((showFolderRuleMarkers) => this.save({ showFolderRuleMarkers }));
         });
       },
     }, {

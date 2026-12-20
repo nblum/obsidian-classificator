@@ -573,7 +573,7 @@ describe("Classificator in Obsidian", () => {
     expect(await obsidianPage.read(existing)).toBe(contents);
   });
 
-  it("right-aligns note labels and dots with attachment badges in the file explorer", async () => {
+  it("right-aligns file badges and folder markers in the file explorer", async () => {
     await loadSettings({
       classifications: [
         { value: "public", color: "green", badgeStyles: { explorer: "label" } },
@@ -585,8 +585,13 @@ describe("Classificator in Obsidian", () => {
     await createFile(note, "---\nclassification: internal\n---\n");
     await createImage(attachment);
     await createFile("_meta.md", "---\nattachment-classifications:\n  Image.png: public\n---\n");
+    await createFolder("Projects");
+    await createFile("Projects/_meta.md", "---\nclassification: internal\n---\n");
 
-    const badges = [existing, note, attachment].map(explorerBadge);
+    const badges = [
+      ...[existing, note, attachment].map(explorerBadge),
+      `${folderRow("Projects")} > .classificator-badge--folder-rule`,
+    ];
     for (const selector of badges) await expect($(selector)).toBeDisplayed();
     const rightOffsets = await browser.execute((selectors) => selectors.map((selector) => {
       const badge = document.querySelector<HTMLElement>(selector);
@@ -635,6 +640,91 @@ describe("Classificator in Obsidian", () => {
 
     await browser.waitUntil(async () => (await obsidianPage.read("Projects/Brief.md")).includes("classification: confidential"));
     await browser.waitUntil(async () => (await obsidianPage.read("Projects/Archive/Old brief.md")).includes("classification: public"));
+  });
+
+  it("shows a dashed marker for an explicit folder rule and updates it with explorer visibility and rule changes", async () => {
+    await loadSettings({ inheritFolderRules: true });
+    await createFolder("Projects");
+    const archive = "Projects/Archive";
+    await createFolder(archive);
+    await createFile(`${archive}/_meta.md`, "---\nattachment-classifications:\n  Cover.png: public\n---\n");
+    const marker = $(`${folderRow("Projects")} > .classificator-badge--folder-rule`);
+    const inheritedMarker = $(`${folderRow(archive)} > .classificator-badge--folder-rule`);
+    const toggle = $(explorerToggle);
+    const save = () => $(folderModal).$("button=Standard speichern");
+
+    await expect(marker).not.toExist();
+    await openFolderSettings("Projects");
+    await $(folderClassification).selectByAttribute("value", "internal");
+    await save().click();
+    await expect(save()).toBeDisabled();
+    await browser.keys(Key.Escape);
+
+    await expect(marker).toBeDisplayed();
+    await expect(marker).toHaveAttribute("aria-label", "Ordnerstandard für neue Notizen: internal");
+    await expect(marker).toHaveAttribute("data-color", "blue");
+    expect((await marker.getCSSProperty("border-top-style")).value).toBe("dashed");
+    await $(folderRow("Projects")).click();
+    await expect($(folderRow(archive))).toBeDisplayed();
+    await expect(inheritedMarker).not.toExist();
+
+    await toggle.click();
+    await expect(marker).not.toExist();
+    await toggle.click();
+    await expect(marker).toBeDisplayed();
+
+    await openFolderSettings("Projects");
+    await $(folderClassification).selectByAttribute("value", "");
+    await save().click();
+    await expect(save()).toBeDisabled();
+    await browser.keys(Key.Escape);
+    await expect(marker).not.toExist();
+
+    await browser.executeObsidian(async ({ app }) => {
+      const metadata = app.vault.getFileByPath("Projects/_meta.md");
+      if (!metadata) throw new Error("Missing folder metadata");
+      await app.vault.modify(metadata, "---\nclassification: legacy\n---\n");
+    });
+    await expect(marker).toHaveAttribute("aria-label", "Ordnerstandard für neue Notizen: legacy");
+    await expect(marker).toHaveAttribute("data-color", "gray");
+    await obsidianPage.disablePlugin(pluginId);
+    await expect(marker).not.toExist();
+    await expect($(folderRow("Projects"))).not.toHaveElementClass(explorerBadgedRowClass);
+  });
+
+  it("shows folder markers by default and lets users hide them independently of file badges", async () => {
+    await createFolder("Projects");
+    await createFile("Projects/_meta.md", "---\nclassification: internal\n---\n");
+    const marker = $(`${folderRow("Projects")} > .classificator-badge--folder-rule`);
+    const setting = $(".checkbox-container[aria-label='Ordnerregeln im Dateibaum markieren']");
+    await expect(marker).toBeDisplayed();
+
+    let mainWindow = await openSettings();
+    try {
+      await expect(setting).toHaveElementClass("is-enabled");
+      await setting.click();
+      await expect($(".classificator-message--success")).toHaveText("Einstellungen gespeichert.");
+    } finally {
+      await closeSettings(mainWindow);
+    }
+
+    await expect(marker).not.toExist();
+    await expect($(explorerBadge(existing))).toBeDisplayed();
+    await obsidianPage.disablePlugin(pluginId);
+    await obsidianPage.enablePlugin(pluginId);
+    await expect($(explorerToggle)).toHaveAttribute("aria-pressed", "true");
+    await expect(marker).not.toExist();
+    await expect($(explorerBadge(existing))).toBeDisplayed();
+
+    mainWindow = await openSettings();
+    try {
+      await expect(setting).not.toHaveElementClass("is-enabled");
+      await setting.click();
+      await expect($(".classificator-message--success")).toHaveText("Einstellungen gespeichert.");
+    } finally {
+      await closeSettings(mainWindow);
+    }
+    await expect(marker).toBeDisplayed();
   });
 
   it("inherits the nearest folder rule when enabled, including a rule at the vault root", async () => {

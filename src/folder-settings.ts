@@ -10,6 +10,15 @@ export interface FolderDefault {
   folderPath?: string;
 }
 
+function folderClassificationValue(value: unknown): string | undefined {
+  return typeof value === "string" ? value.trim() || undefined : undefined;
+}
+
+export function cachedFolderClassification(app: App, folder: TFolder): string | undefined {
+  const file = app.vault.getFileByPath(metadataPath(folder));
+  return file ? folderClassificationValue(app.metadataCache.getFileCache(file)?.frontmatter?.[CLASSIFICATION_FIELD]) : undefined;
+}
+
 export async function readFolderClassification(app: App, folder: TFolder): Promise<string | undefined> {
   const file = app.vault.getFileByPath(metadataPath(folder));
   if (!file) return undefined;
@@ -18,8 +27,7 @@ export async function readFolderClassification(app: App, folder: TFolder): Promi
   if (!exists) return undefined;
   const parsed: unknown = parseYaml(frontmatter);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
-  const classification = (parsed as Record<string, unknown>)[CLASSIFICATION_FIELD];
-  return typeof classification === "string" ? classification.trim() || undefined : undefined;
+  return folderClassificationValue((parsed as Record<string, unknown>)[CLASSIFICATION_FIELD]);
 }
 
 export async function resolveFolderDefault(

@@ -292,7 +292,8 @@
 .classificator-badge[data-color="red"] { --classificator-color: var(--color-red); }
 .classificator-badge[data-color="purple"] { --classificator-color: var(--color-purple); }
 
-.nav-file-title.classificator-explorer-row-with-badge > .nav-file-title-content {
+.nav-file-title.classificator-explorer-row-with-badge > .nav-file-title-content,
+.nav-folder-title.classificator-explorer-row-with-badge > .nav-folder-title-content {
   flex-grow: 1;
 }
 
@@ -340,4 +341,11 @@
 .classificator-badge--explorer.classificator-badge--dot:focus-visible {
   outline: 1px solid var(--classificator-color);
   outline-offset: 2px;
+}
+
+.classificator-badge--explorer.classificator-badge--folder-rule {
+  flex-basis: 12px;
+  width: 12px;
+  height: 12px;
+  border-style: dashed;
 }

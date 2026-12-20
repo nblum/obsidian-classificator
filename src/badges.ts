@@ -1,14 +1,17 @@
 import { FileView, setIcon, setTooltip } from "obsidian";
 import type { TFile } from "obsidian";
 import { FOLDER_META_FILENAME } from "./folder-metadata";
+import { cachedFolderClassification } from "./folder-settings";
 import type Classificator from "./main";
 import { getExplorerBadgeStyle } from "./settings";
 import type { Color } from "./settings";
 
 const EXPLORER_TITLE = ".nav-file-title[data-path]";
+const EXPLORER_FOLDER_TITLE = ".nav-folder-title[data-path]";
 const EXPLORER_TOOLBAR = ".nav-header .nav-buttons-container";
 const BADGE = "classificator-badge";
 const DOT = "classificator-badge--dot";
+const FOLDER_RULE = "classificator-badge--folder-rule";
 const EXPLORER_BADGE = `${BADGE}--explorer`;
 const EXPLORER_BADGED_ROW = "classificator-explorer-row-with-badge";
 const EXPLORER_TOGGLE = "classificator-explorer-toggle";
@@ -128,6 +131,29 @@ export class ClassificationBadges {
       badge.toggleClass(DOT, style === "dot");
       this.updateBadge(badge, value, style === "dot" ? "" : value, classification?.color);
     }
+
+    for (const row of root.querySelectorAll<HTMLElement>(EXPLORER_FOLDER_TITLE)) {
+      this.renderFolderRule(row, settings.showFolderRuleMarkers);
+    }
+  }
+
+  private renderFolderRule(row: HTMLElement, visible: boolean): void {
+    const { app, settings } = this.plugin;
+    const path = row.dataset.path;
+    const folder = visible && path ? app.vault.getFolderByPath(path) : null;
+    const value = folder ? cachedFolderClassification(app, folder) : undefined;
+    const existing = row.querySelector<HTMLElement>(`:scope > .${FOLDER_RULE}`);
+    row.classList.toggle(EXPLORER_BADGED_ROW, value !== undefined);
+    if (value === undefined) {
+      existing?.remove();
+      return;
+    }
+
+    const badge = existing ?? row.createSpan({
+      cls: [BADGE, EXPLORER_BADGE, DOT, FOLDER_RULE], attr: { role: "img" },
+    });
+    badge.dataset.color = settings.classifications.find((entry) => entry.value === value)?.color ?? "gray";
+    this.updateTooltip(badge, this.plugin.translate("badge.folderRule", { value }));
   }
 
   private renderExplorerToggle(root: HTMLElement, visible: boolean): void {
@@ -143,11 +169,7 @@ export class ClassificationBadges {
       button.addEventListener("click", () => this.plugin.toggleExplorerClassifications());
     }
     button.setAttribute("aria-pressed", String(visible));
-    const label = this.plugin.translate("badge.toggleExplorer");
-    if (button.getAttribute("aria-label") !== label) {
-      button.setAttribute("aria-label", label);
-      setTooltip(button, label);
-    }
+    this.updateTooltip(button, this.plugin.translate("badge.toggleExplorer"));
   }
 
   private renderHeader(view: FileView, file: TFile): void {
@@ -199,9 +221,13 @@ export class ClassificationBadges {
     const actionLabel = badge.hasAttribute("aria-haspopup")
       ? (value ? t("badge.changeValue", { value }) : t(isNote ? "note.classify" : "attachment.classify"))
       : value ?? "";
-    if (badge.getAttribute("aria-label") !== actionLabel) {
-      badge.setAttribute("aria-label", actionLabel);
-      setTooltip(badge, actionLabel);
+    this.updateTooltip(badge, actionLabel);
+  }
+
+  private updateTooltip(element: HTMLElement, label: string): void {
+    if (element.getAttribute("aria-label") !== label) {
+      element.setAttribute("aria-label", label);
+      setTooltip(element, label);
     }
   }
 }

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
+### Added
+
+- Mark folders with their own default classification for new notes with a dashed circle in the file explorer. The markers are enabled by default and can be hidden in settings.
+
 ### Changed
 
 - Use **Safe & apply changes** to review and save the folder default in `_meta.md` along with changes to existing notes. The folder dialog closes after confirmation. Check **Leave existing files unchanged** to save only the folder rule.

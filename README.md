@@ -58,7 +58,8 @@ In Obsidian’s left sidebar, open **Files** using the folder icon. By default, 
 ![The Files sidebar with the tag button, a note with a color dot, and PDF and PNG attachments with classifications](assets/screenshots/file-explorer.png)
 
 - Click a badge or dot to choose a classification without opening the file. Hover over a dot to read its value.
-- Click the tag icon in the toolbar above the file tree to toggle all badges and dots in the explorer. The file header has its own text badge, and Classificator remembers the explorer setting for each vault.
+- A dashed circle marks folders with their own default for new notes. Hover over the circle to see the default. To hide the circles, turn off **Mark folder rules in file explorer** in Classificator settings.
+- Click the tag icon in the toolbar above the file tree to toggle file badges and folder markers in the explorer. The file header has its own text badge, and Classificator remembers the explorer setting for each vault.
 - To apply one value to several files, select their rows and right-click one of the selected files. Choose **Classify selected notes**, or **Classify selected files** if the selection includes an attachment. Pick a value and open **Preview changes**. Expand the groups for new values, overwrites, and skips to review the files. Click **Apply changes** to save the batch. Folders, `_meta.md`, and files whose path or classification changed after the preview are skipped.
 
 ## Classify attachments
